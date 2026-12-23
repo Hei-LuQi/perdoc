@@ -1,0 +1,40 @@
+---
+import Icon from '../../components/Icon.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProjects } from '../../utils/content';
+
+const projects = await getProjects();
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title="项目实践" description="个人技术项目：项目背景、核心功能与技术栈。">
+  <div class="container">
+    <header class="page-header">
+      <p class="page-header__eyebrow">
+        <Icon name="code" size={14} />
+        Projects
+      </p>
+      <h1 class="page-header__title">项目实践</h1>
+      <p class="page-header__description">把学到的东西做出来。每个项目都记录了背景、核心功能与技术要点。</p>
+    </header>
+
+    <div class="section--tight">
+      {
+        projects.length > 0 ? (
+          <div class="project-grid project-grid--wide">
+            {projects.map((project) => (
+              <ProjectCard project={project} />
+            ))}
+          </div>
+        ) : (
+          <div class="empty-state">
+            <Icon name="code" size={32} />
+            <p class="empty-state__title">还没有项目</p>
+            <p>在 src/content/projects/ 目录下新建 Markdown 文件即可添加项目。</p>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>

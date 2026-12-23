@@ -1,0 +1,29 @@
+# build output
+dist/
+# generated types and the Astro content layer cache
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.build.log
+.check.log
+.smoke.log
+
+# environment variables
+.env
+.env.production
+.env.local
+
+# macOS
+.DS_Store
+
+# jetbrains / vscode local settings
+.idea/
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,78 @@
+---
+import type { Page, PaginateFunction } from 'astro';
+import type { BlogEntry } from '../../utils/content';
+import Pagination from '../../components/Pagination.astro';
+import PostCard from '../../components/PostCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import { getPublishedPosts, summarizeTags } from '../../utils/content';
+import { toSlug } from '../../utils/slug';
+import Icon from '../../components/Icon.astro';
+
+export async function getStaticPaths({ paginate }: { paginate: PaginateFunction }) {
+  const posts = await getPublishedPosts();
+  return paginate(posts, { pageSize: SITE.postsPerPage });
+}
+
+interface Props {
+  page: Page<BlogEntry>;
+}
+
+const { page } = Astro.props;
+const posts = await getPublishedPosts();
+const popularTags = summarizeTags(posts).slice(0, 12);
+const base = import.meta.env.BASE_URL;
+const pageTitle = page.currentPage === 1 ? '博客' : `博客 · 第 ${page.currentPage} 页`;
+---
+
+<BaseLayout title={pageTitle} description={SITE.description}>
+  <div class="container">
+    <header class="page-header">
+      <p class="page-header__eyebrow">
+        <Icon name="bookmark" size={14} />
+        Blog
+      </p>
+      <h1 class="page-header__title">全部文章</h1>
+      <p class="page-header__description">
+        共 {page.total} 篇文章，记录技术学习、项目实践与工程经验。可按分类、标签浏览，或使用页头的搜索功能。
+      </p>
+    </header>
+
+    {
+      popularTags.length > 0 && (
+        <div class="blog-filter">
+          <span class="blog-filter__label">
+            <Icon name="tag" size={14} />
+            热门标签
+          </span>
+          <div class="tag-cloud">
+            {popularTags.map((tag) => (
+              <a class="tag-chip" href={`${base}tags/${tag.slug}/`}>
+                {tag.name}
+                <span class="tag-chip__count">{tag.count}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )
+    }
+
+    {
+      page.data.length > 0 ? (
+        <div class="post-grid post-grid--list">
+          {page.data.map((post) => (
+            <PostCard post={post} />
+          ))}
+        </div>
+      ) : (
+        <div class="empty-state">
+          <Icon name="file-text" size={32} />
+          <p class="empty-state__title">还没有文章</p>
+          <p>在 src/content/blog/ 目录下新建 Markdown 文件即可发布第一篇文章。</p>
+        </div>
+      )
+    }
+
+    <Pagination currentPage={page.currentPage} totalPages={page.lastPage} baseHref={`${base}blog`} />
+  </div>
+</BaseLayout>

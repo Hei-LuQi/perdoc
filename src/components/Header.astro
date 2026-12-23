@@ -1,0 +1,135 @@
+---
+import { SITE } from '../config/site';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import Search from './Search.astro';
+import ThemeToggle from './ThemeToggle.astro';
+
+interface NavItem {
+  label: string;
+  href: string;
+}
+
+const navItems: NavItem[] = [
+  { label: '首页', href: '/' },
+  { label: '博客', href: '/blog' },
+  { label: '分类', href: '/categories' },
+  { label: '标签', href: '/tags' },
+  { label: '项目', href: '/projects' },
+  { label: '关于', href: '/about' },
+];
+
+const { pathname } = Astro.url;
+
+/** 站点部署在子路径（如 GitHub Pages 的 /repo/）时，链接需要带上基础路径 */
+const base = import.meta.env.BASE_URL;
+const withBase = (href: string) => `${base}${href.replace(/^\//, '')}`;
+
+/** 首页精确匹配，其余页面按路径前缀匹配，使 /blog/xxx 也高亮“博客” */
+function isCurrent(href: string): boolean {
+  const target = withBase(href);
+  if (href === '/') return pathname === target || pathname === `${target}/`;
+  return pathname === target || pathname.startsWith(`${target}/`);
+}
+
+const logoHref = withBase('/');
+const githubUrl = SITE.social.github || undefined;
+---
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" href={logoHref} rel="home">
+      <Logo />
+      <span class="brand__name">{SITE.name}</span>
+    </a>
+
+    <nav class="site-nav" aria-label="主导航">
+      <ul class="site-nav__list">
+        {
+          navItems.map((item) => (
+            <li>
+              <a class="site-nav__link" href={withBase(item.href)} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="site-header__actions">
+      <Search />
+      <ThemeToggle />
+      {
+        githubUrl && (
+          <a class="icon-button icon-button--github" href={githubUrl} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+            <Icon name="github" />
+          </a>
+        )
+      }
+      <button type="button" class="icon-button menu-toggle" aria-label="打开菜单" aria-expanded="false" aria-controls="mobile-nav" data-menu-toggle>
+        <Icon name="menu" />
+      </button>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航" data-mobile-nav hidden>
+    <ul class="mobile-nav__list">
+      {
+        navItems.map((item) => (
+          <li>
+            <a class="mobile-nav__link" href={withBase(item.href)} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+              {item.label}
+              <Icon name="chevron-right" size={16} />
+            </a>
+          </li>
+        ))
+      }
+      {
+        githubUrl && (
+          <li>
+            <a class="mobile-nav__link" href={githubUrl} target="_blank" rel="noopener noreferrer">
+              GitHub
+              <Icon name="external" size={16} />
+            </a>
+          </li>
+        )
+      }
+    </ul>
+  </nav>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const nav = document.querySelector<HTMLElement>('[data-mobile-nav]');
+
+  function closeMenu() {
+    if (!toggle || !nav) return;
+    nav.hidden = true;
+    nav.classList.remove('is-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', '打开菜单');
+  }
+
+  toggle?.addEventListener('click', () => {
+    if (!nav) return;
+    const isOpen = nav.hidden;
+    nav.hidden = !isOpen;
+    nav.classList.toggle('is-open', isOpen);
+    toggle.setAttribute('aria-expanded', String(isOpen));
+    toggle.setAttribute('aria-label', isOpen ? '关闭菜单' : '打开菜单');
+  });
+
+  // 点击链接、按 Esc 或窗口变宽时收起菜单
+  nav?.addEventListener('click', (event) => {
+    if ((event.target as HTMLElement).closest('a')) closeMenu();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMenu();
+  });
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 900) closeMenu();
+  });
+</script>

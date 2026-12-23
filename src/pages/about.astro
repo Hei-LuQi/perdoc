@@ -1,0 +1,92 @@
+---
+import Icon from '../components/Icon.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const contactLinks = [
+  ...(SITE.author.email ? [{ label: '邮箱', value: SITE.author.email, href: `mailto:${SITE.author.email}`, icon: 'mail' as const }] : []),
+  ...(SITE.social.github ? [{ label: 'GitHub', value: SITE.social.github.replace(/^https?:\/\//, ''), href: SITE.social.github, icon: 'github' as const }] : []),
+  ...SITE.social.links.map((link) => ({ label: link.label, value: link.url.replace(/^https?:\/\//, ''), href: link.url, icon: 'link' as const })),
+];
+---
+
+<BaseLayout title="关于" description={`${SITE.author.name}，${SITE.author.role}。${SITE.tagline}。`}>
+  <div class="container container--narrow">
+    <header class="page-header">
+      <p class="page-header__eyebrow">
+        <Icon name="info" size={14} />
+        About
+      </p>
+      <h1 class="page-header__title">关于我</h1>
+    </header>
+
+    <div class="about">
+      <section class="about__section">
+        <h2 class="about__title">个人简介</h2>
+        <p class="about__role">{SITE.author.name} · {SITE.author.role}</p>
+        {SITE.author.bio.map((paragraph) => <p class="about__paragraph">{paragraph}</p>)}
+      </section>
+
+      <section class="about__section">
+        <h2 class="about__title">技术方向</h2>
+        <ul class="about__directions">
+          {
+            SITE.techDirections.map((direction) => (
+              <li>
+                <span class="about__direction-icon" aria-hidden="true">
+                  <Icon name={direction.icon} size={18} />
+                </span>
+                <span>
+                  <strong>{direction.title}</strong>
+                  <span class="about__direction-desc">{direction.description}</span>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="about__section">
+        <h2 class="about__title">技术栈</h2>
+        <dl class="about__stack">
+          {
+            SITE.techStack.map((group) => (
+              <div class="about__stack-row">
+                <dt>{group.group}</dt>
+                <dd>
+                  {group.items.map((item) => (
+                    <span class="badge">{item}</span>
+                  ))}
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="about__section">
+        <h2 class="about__title">学习与实践方向</h2>
+        <ul class="about__focus">
+          {SITE.focus.map((item) => <li>{item}</li>)}
+        </ul>
+      </section>
+
+      <section class="about__section">
+        <h2 class="about__title">联系方式</h2>
+        <ul class="about__contact">
+          {
+            contactLinks.map((link) => (
+              <li>
+                <a href={link.href} {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                  <Icon name={link.icon} size={16} />
+                  <span class="about__contact-label">{link.label}</span>
+                  <span class="about__contact-value">{link.value}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

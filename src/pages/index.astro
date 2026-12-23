@@ -1,0 +1,203 @@
+---
+import DirectionCard from '../components/DirectionCard.astro';
+import FormattedDate from '../components/FormattedDate.astro';
+import Icon from '../components/Icon.astro';
+import PostCard from '../components/PostCard.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+import {
+  featuredPosts,
+  getProjects,
+  getPublishedPosts,
+  latestPosts,
+  summarizeCategories,
+  summarizeTags,
+} from '../utils/content';
+import { toSlug } from '../utils/slug';
+
+const posts = await getPublishedPosts();
+// 没有设置精选文章时，退回到最新的文章，保证首页不为空
+const featured = featuredPosts(posts, SITE.featuredCount);
+const featuredList = featured.length > 0 ? featured : latestPosts(posts, SITE.featuredCount);
+const latest = latestPosts(posts, SITE.latestCount);
+const categories = summarizeCategories(posts);
+const tags = summarizeTags(posts);
+const projects = (await getProjects()).filter((p) => p.data.featured).slice(0, 3);
+
+const base = import.meta.env.BASE_URL;
+const [before, after] = SITE.hero.title.split(SITE.hero.highlight);
+
+const stats = [
+  { value: posts.length, label: '篇文章' },
+  { value: categories.length, label: '个分类' },
+  { value: tags.length, label: '个标签' },
+];
+---
+
+<BaseLayout>
+  <!-- 个人介绍 -->
+  <section class="hero">
+    <div class="container hero__grid">
+      <div>
+        <span class="hero__eyebrow">
+          <span class="dot" aria-hidden="true"></span>
+          {SITE.author.name} · {SITE.author.role}
+        </span>
+        <h1 class="hero__title">
+          {before}<em>{SITE.hero.highlight}</em>{after}
+        </h1>
+        <p class="hero__lead">{SITE.author.bio[0]}</p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href={`${base}blog`}>
+            浏览全部文章
+            <Icon name="arrow-right" size={16} />
+          </a>
+          <a class="btn btn--secondary" href={`${base}about`}>关于我</a>
+        </div>
+        <ul class="hero__stack" aria-label="技术关键词">
+          {
+            SITE.hero.keywords.map((keyword) => (
+              <li class="badge">{keyword}</li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <aside class="hero__panel" aria-label="站点概览">
+        <div class="hero__stats">
+          {
+            stats.map((stat) => (
+              <div>
+                <div class="hero__stat-value">{stat.value}</div>
+                <div class="hero__stat-label">{stat.label}</div>
+              </div>
+            ))
+          }
+        </div>
+        <div class="hero__panel-title">最近更新</div>
+        <a class="hero__recent" href={`${base}blog/${latest[0]?.id}/`}>
+          {latest[0]?.data.title ?? '暂无文章'}
+        </a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 技术方向 -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-header__title">技术方向</h2>
+        <a class="section-header__more" href={`${base}categories`}>
+          查看分类
+          <Icon name="arrow-right" size={14} />
+        </a>
+      </div>
+      <div class="direction-grid">
+        {
+          SITE.techDirections.map((direction) => (
+            <DirectionCard
+              title={direction.title}
+              description={direction.description}
+              icon={direction.icon}
+            />
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 精选文章 -->
+  {
+    featuredList.length > 0 && (
+      <section class="section section--tight">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-header__title">精选文章</h2>
+          </div>
+          <div class="post-grid">
+            {featuredList.map((post) => (
+              <PostCard post={post} showTags={false} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- 最新文章 -->
+  {
+    latest.length > 0 && (
+      <section class="section section--tight">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-header__title">最新文章</h2>
+            <a class="section-header__more" href={`${base}blog`}>
+              全部文章
+              <Icon name="arrow-right" size={14} />
+            </a>
+          </div>
+          <div class="post-row-list">
+            {latest.map((post) => (
+              <a class="post-row" href={`${base}blog/${post.id}/`}>
+                <FormattedDate date={post.data.pubDate} />
+                <div class="post-row__body">
+                  <div class="post-row__title">{post.data.title}</div>
+                  <div class="post-row__excerpt">{post.data.description}</div>
+                </div>
+                <span class="badge">{post.data.category}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <!-- 分类入口 -->
+  <section class="section section--tight">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-header__title">按分类浏览</h2>
+      </div>
+      <div class="category-grid">
+        {
+          categories.map((category) => (
+            <a class="category-card" href={`${base}categories/${category.slug}/`}>
+              <span class="category-card__icon" aria-hidden="true">
+                <Icon name="folder" size={18} />
+              </span>
+              <span>
+                <div class="category-card__name">{category.name}</div>
+                <div class="category-card__count">{category.count} 篇文章</div>
+              </span>
+              <Icon name="chevron-right" size={16} class="category-card__arrow" />
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- 项目实践 -->
+  {
+    projects.length > 0 && (
+      <section class="section section--tight">
+        <div class="container">
+          <div class="section-header">
+            <h2 class="section-header__title">项目实践</h2>
+            <a class="section-header__more" href={`${base}projects`}>
+              全部项目
+              <Icon name="arrow-right" size={14} />
+            </a>
+          </div>
+          <div class="project-grid">
+            {projects.map((project) => (
+              <ProjectCard project={project} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</BaseLayout>

@@ -1,0 +1,62 @@
+---
+import type { ProjectEntry } from '../utils/content';
+import Icon from './Icon.astro';
+
+interface Props {
+  project: ProjectEntry;
+  class?: string;
+}
+
+const { project, class: className } = Astro.props;
+const { data } = project;
+
+const statusClass: Record<typeof data.status, string> = {
+  进行中: 'status--active',
+  维护中: 'status--maintenance',
+  已上线: 'status--live',
+  已归档: 'status--archived',
+};
+
+const base = import.meta.env.BASE_URL;
+---
+
+<article class:list={['project-card', className]}>
+  <div class="project-card__header">
+    <span class="project-card__icon" aria-hidden="true">
+      <Icon name="code" size={18} />
+    </span>
+    <h3 class="project-card__name">
+      <a class="project-card__link" href={`${base}projects/${project.id}/`}>
+        {data.name}
+      </a>
+    </h3>
+    <span class:list={['status', statusClass[data.status]]}>{data.status}</span>
+  </div>
+
+  <p class="project-card__description">{data.description}</p>
+
+  {
+    data.techStack.length > 0 && (
+      <div class="project-card__stack">
+        {data.techStack.map((tech) => (
+          <span class="badge">{tech}</span>
+        ))}
+      </div>
+    )
+  }
+
+  <div class="project-card__footer">
+    <a href={`${base}projects/${project.id}/`}>
+      查看详情
+      <Icon name="arrow-right" size={14} />
+    </a>
+    {
+      data.githubUrl && (
+        <a href={data.githubUrl} target="_blank" rel="noopener noreferrer" aria-label={`${data.name} 的 GitHub 仓库`}>
+          <Icon name="github" size={14} />
+          GitHub
+        </a>
+      )
+    }
+  </div>
+</article>

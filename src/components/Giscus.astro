@@ -1,0 +1,27 @@
+---
+import { SITE } from '../config/site';
+
+const giscus = SITE.giscus;
+
+// 配置不完整时不渲染，避免加载一个无法工作的组件
+const isConfigured = Boolean(giscus.enabled && giscus.repo && giscus.repoId && giscus.categoryId);
+---
+
+{
+  isConfigured && (
+    <section class="post-section" aria-label="评论">
+      <h2 class="post-section__title">评论</h2>
+      <div class="giscus" data-giscus-container />
+      <script is:inline src="https://giscus.app/client.js" data-repo={giscus.repo} data-repo-id={giscus.repoId} data-category={giscus.category} data-category-id={giscus.categoryId} data-mapping={giscus.mapping} data-strict="1" data-reactions-enabled={giscus.reactionsEnabled ? '1' : '0'} data-emit-metadata="0" data-input-position={giscus.inputPosition} data-theme="preferred_color_scheme" data-lang={giscus.lang} data-loading="lazy" crossorigin="anonymous" async />
+    </section>
+  )
+}
+
+<script>
+  // 切换站点主题时，同步 Giscus 评论框的配色
+  document.addEventListener('theme-change', (event) => {
+    const theme = (event as CustomEvent<'light' | 'dark'>).detail;
+    const iframe = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+    iframe?.contentWindow?.postMessage({ giscus: { setConfig: { theme } } }, 'https://giscus.app');
+  });
+</script>

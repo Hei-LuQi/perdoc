@@ -1,0 +1,72 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  /** 列表页地址，例如 /blog */
+  baseHref: string;
+}
+
+const { currentPage, totalPages, baseHref } = Astro.props;
+
+const pageHref = (page: number) => (page === 1 ? `${baseHref}/` : `${baseHref}/${page}/`);
+
+/** 生成带省略号的页码序列，例如 1 … 4 5 6 … 20（0 表示省略号） */
+function pageItems(current: number, total: number): number[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const wanted = [1, total, current - 1, current, current + 1].filter((p) => p >= 1 && p <= total);
+  const pages = [...new Set(wanted)].sort((a, b) => a - b);
+  const result: number[] = [];
+  let previous = 0;
+  for (const page of pages) {
+    if (previous && page - previous > 1) result.push(0);
+    result.push(page);
+    previous = page;
+  }
+  return result;
+}
+
+const items = pageItems(currentPage, totalPages);
+---
+
+{
+  totalPages > 1 && (
+    <nav class="pagination" aria-label="分页导航">
+      <div class="pagination__side">
+        {currentPage > 1 && (
+          <a class="pagination__link" href={pageHref(currentPage - 1)} rel="prev">
+            <Icon name="arrow-left" size={15} />
+            上一页
+          </a>
+        )}
+      </div>
+
+      <div class="pagination__pages">
+        {items.map((page) =>
+          page === 0 ? (
+            <span class="pagination__ellipsis" aria-hidden="true">…</span>
+          ) : (
+            <a
+              class="pagination__page"
+              href={pageHref(page)}
+              aria-current={page === currentPage ? 'page' : undefined}
+              aria-label={page === currentPage ? `第 ${page} 页` : `前往第 ${page} 页`}
+            >
+              {page}
+            </a>
+          )
+        )}
+      </div>
+
+      <div class="pagination__side pagination__side--next">
+        {currentPage < totalPages && (
+          <a class="pagination__link" href={pageHref(currentPage + 1)} rel="next">
+            下一页
+            <Icon name="arrow-right" size={15} />
+          </a>
+        )}
+      </div>
+    </nav>
+  )
+}

@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro';
+---
+
+<button type="button" class="icon-button theme-toggle" aria-label="切换明暗主题" title="切换明暗主题">
+  <Icon name="moon" class="icon-moon" />
+  <Icon name="sun" class="icon-sun" />
+</button>
+
+<script>
+  const root = document.documentElement;
+
+  function setTheme(theme: 'light' | 'dark') {
+    root.dataset.theme = theme;
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      /* 隐私模式下无法持久化，仅对当前页面生效 */
+    }
+    // 通知其他组件（如评论系统）主题已变化
+    document.dispatchEvent(new CustomEvent('theme-change', { detail: theme }));
+  }
+
+  document.querySelector('.theme-toggle')?.addEventListener('click', () => {
+    setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+</script>

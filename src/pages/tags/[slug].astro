@@ -1,0 +1,55 @@
+---
+import Icon from '../../components/Icon.astro';
+import PostCard from '../../components/PostCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedPosts, summarizeTags } from '../../utils/content';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return summarizeTags(posts).map((tag) => ({
+    params: { slug: tag.slug },
+    props: { tagName: tag.name },
+  }));
+}
+
+interface Props {
+  tagName: string;
+}
+
+const { tagName } = Astro.props;
+const posts = (await getPublishedPosts()).filter((post) => post.data.tags.includes(tagName));
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title={`标签：${tagName}`} description={`标记为“${tagName}”的文章，共 ${posts.length} 篇。`}>
+  <div class="container">
+    <header class="page-header">
+      <p class="page-header__eyebrow">
+        <a class="page-header__back" href={`${base}tags`}>
+          <Icon name="arrow-left" size={14} />
+          全部标签
+        </a>
+      </p>
+      <h1 class="page-header__title">{tagName}</h1>
+      <p class="page-header__description">共 {posts.length} 篇文章使用了这个标签。</p>
+    </header>
+
+    <div class="section--tight">
+      {
+        posts.length > 0 ? (
+          <div class="post-grid post-grid--list">
+            {posts.map((post) => (
+              <PostCard post={post} showTags={false} />
+            ))}
+          </div>
+        ) : (
+          <div class="empty-state">
+            <Icon name="file-text" size={32} />
+            <p class="empty-state__title">没有找到相关文章</p>
+            <a class="btn btn--secondary" href={`${base}blog`}>浏览全部文章</a>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,33 @@
+---
+import Icon from '../components/Icon.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const base = import.meta.env.BASE_URL;
+
+const links = [
+  { label: '首页', href: '/', description: '回到站点首页' },
+  { label: '博客', href: '/blog', description: '浏览全部文章' },
+  { label: '分类', href: '/categories', description: '按技术领域查找内容' },
+];
+---
+
+<BaseLayout title="页面不存在" description="你访问的页面不存在或已被移动。">
+  <div class="container">
+    <section class="not-found">
+      <p class="not-found__code">404</p>
+      <h1 class="not-found__title">页面不存在</h1>
+      <p class="not-found__description">你访问的页面可能已被移动、重命名或删除。可以尝试以下入口，或使用页头的搜索查找内容。</p>
+      <div class="not-found__links">
+        {
+          links.map((link) => (
+            <a class="not-found__link" href={`${base}${link.href.replace(/^\//, '')}`}>
+              <span class="not-found__link-label">{link.label}</span>
+              <span class="not-found__link-desc">{link.description}</span>
+              <Icon name="arrow-right" size={16} />
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</BaseLayout>

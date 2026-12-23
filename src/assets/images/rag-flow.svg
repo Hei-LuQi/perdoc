@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="RAG 流程图">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#71717a"/>
+    </marker>
+    <style>
+      .box { fill: #f4f4f5; stroke: #a1a1aa; stroke-width: 1.5; }
+      .box-accent { fill: #eef0ff; stroke: #3b4fd8; stroke-width: 1.5; }
+      .label { font: 600 20px "Microsoft YaHei", "PingFang SC", sans-serif; fill: #0a0a0a; text-anchor: middle; }
+      .sub { font: 400 15px "Microsoft YaHei", "PingFang SC", sans-serif; fill: #52525b; text-anchor: middle; }
+      .arrow { stroke: #71717a; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+      .phase { font: 600 15px Consolas, monospace; fill: #3b4fd8; text-anchor: start; }
+    </style>
+  </defs>
+
+  <!-- 离线阶段 -->
+  <text x="40" y="48" class="phase">1. 离线索引</text>
+  <rect x="40" y="70" width="200" height="90" rx="12" class="box"/>
+  <text x="140" y="108" class="label">文档加载</text>
+  <text x="140" y="136" class="sub">DocumentReader</text>
+
+  <rect x="290" y="70" width="200" height="90" rx="12" class="box"/>
+  <text x="390" y="108" class="label">文本切分</text>
+  <text x="390" y="136" class="sub">TextSplitter</text>
+
+  <rect x="540" y="70" width="200" height="90" rx="12" class="box"/>
+  <text x="640" y="108" class="label">向量化</text>
+  <text x="640" y="136" class="sub">EmbeddingModel</text>
+
+  <rect x="790" y="70" width="200" height="90" rx="12" class="box"/>
+  <text x="890" y="108" class="label">写入向量库</text>
+  <text x="890" y="136" class="sub">VectorStore</text>
+
+  <path d="M 240 115 L 286 115" class="arrow"/>
+  <path d="M 490 115 L 536 115" class="arrow"/>
+  <path d="M 690 115 L 786 115" class="arrow"/>
+
+  <!-- 在线阶段 -->
+  <text x="40" y="232" class="phase">2. 在线问答</text>
+  <rect x="40" y="254" width="200" height="90" rx="12" class="box-accent"/>
+  <text x="140" y="292" class="label">用户提问</text>
+  <text x="140" y="320" class="sub">Query</text>
+
+  <rect x="290" y="254" width="200" height="90" rx="12" class="box"/>
+  <text x="390" y="292" class="label">相似度检索</text>
+  <text x="390" y="320" class="sub">topK = 4</text>
+
+  <rect x="540" y="254" width="200" height="90" rx="12" class="box-accent"/>
+  <text x="640" y="292" class="label">拼装提示词</text>
+  <text x="640" y="320" class="sub">上下文 + 问题</text>
+
+  <rect x="790" y="254" width="200" height="90" rx="12" class="box"/>
+  <text x="890" y="292" class="label">大模型生成</text>
+  <text x="890" y="320" class="sub">ChatClient</text>
+
+  <path d="M 890 160 L 890 250" class="arrow"/>
+  <path d="M 240 299 L 286 299" class="arrow"/>
+  <path d="M 490 299 L 536 299" class="arrow"/>
+  <path d="M 690 299 L 786 299" class="arrow"/>
+</svg>

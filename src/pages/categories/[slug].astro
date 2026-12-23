@@ -1,0 +1,62 @@
+---
+import Icon from '../../components/Icon.astro';
+import PostCard from '../../components/PostCard.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CATEGORIES, getCategory } from '../../config/taxonomy';
+import { getPublishedPosts, summarizeCategories } from '../../utils/content';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return summarizeCategories(posts).map((category) => ({
+    params: { slug: category.slug },
+    props: { categoryName: category.name },
+  }));
+}
+
+interface Props {
+  categoryName: string;
+}
+
+const { categoryName } = Astro.props;
+const category = getCategory(categoryName);
+if (!category) throw new Error(`未登记的分类：${categoryName}`);
+
+const posts = (await getPublishedPosts()).filter((post) => post.data.category === categoryName);
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout title={`分类：${categoryName}`} description={category.description}>
+  <div class="container">
+    <header class="page-header">
+      <p class="page-header__eyebrow">
+        <a class="page-header__back" href={`${base}categories`}>
+          <Icon name="arrow-left" size={14} />
+          全部分类
+        </a>
+      </p>
+      <h1 class="page-header__title">{categoryName}</h1>
+      <p class="page-header__description">{category.description}</p>
+    </header>
+
+    <div class="section--tight">
+      {
+        posts.length > 0 ? (
+          <div class="post-grid post-grid--list">
+            {posts.map((post) => (
+              <PostCard post={post} />
+            ))}
+          </div>
+        ) : (
+          <div class="empty-state">
+            <Icon name="file-text" size={32} />
+            <p class="empty-state__title">这个分类下还没有文章</p>
+            <p>在文章 frontmatter 中设置 category: "{categoryName}" 后，文章会自动出现在这里。</p>
+            <a class="btn btn--secondary" href={`${base}blog`}>
+              浏览全部文章
+            </a>
+          </div>
+        )
+      }
+    </div>
+  </div>
+</BaseLayout>

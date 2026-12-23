@@ -1,0 +1,62 @@
+---
+import Icon from './Icon.astro';
+
+/** 与 render(entry) 返回的 headings 结构保持一致 */
+export interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+  /** aside：桌面端右侧栏；inline：中小屏幕折叠面板 */
+  variant: 'aside' | 'inline';
+}
+
+const { headings, variant } = Astro.props;
+
+/** 目录只收录二、三级标题 */
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{
+  items.length > 0 && (
+    <nav class:list={['toc', variant === 'inline' ? 'toc--inline' : 'toc--aside']} aria-label="目录" data-pagefind-ignore>
+      {variant === 'inline' ? (
+        <details>
+          <summary>
+            <Icon name="list" size={16} />
+            目录
+            <Icon name="chevron-down" size={16} />
+          </summary>
+          <ul class="toc__list">
+            {items.map((heading) => (
+              <li class:list={['toc__item', `toc__item--depth-${heading.depth}`]}>
+                <a class="toc__link" href={`#${heading.slug}`}>
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : (
+        <>
+          <div class="toc__title">
+            <Icon name="list" size={14} />
+            目录
+          </div>
+          <ul class="toc__list">
+            {items.map((heading) => (
+              <li class:list={['toc__item', `toc__item--depth-${heading.depth}`]}>
+                <a class="toc__link" href={`#${heading.slug}`}>
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </nav>
+  )
+}

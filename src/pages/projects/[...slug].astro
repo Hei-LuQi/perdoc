@@ -1,0 +1,66 @@
+---
+import { render } from 'astro:content';
+import Icon from '../../components/Icon.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getProjects, type ProjectEntry } from '../../utils/content';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+interface Props {
+  project: ProjectEntry;
+}
+
+const { project } = Astro.props;
+const { data } = project;
+const { Content } = await render(project);
+
+const statusClass: Record<typeof data.status, string> = {
+  进行中: 'status--active',
+  维护中: 'status--maintenance',
+  已上线: 'status--live',
+  已归档: 'status--archived',
+};
+
+const base = import.meta.env.BASE_URL;
+const year = data.startDate ? data.startDate.getUTCFullYear() : null;
+---
+
+<BaseLayout title={data.name} description={data.description}>
+  <div class="container container--narrow">
+    <header class="page-header">
+      <p class="page-header__eyebrow">
+        <a class="page-header__back" href={`${base}projects`}>
+          <Icon name="arrow-left" size={14} />
+          全部项目
+        </a>
+      </p>
+      <h1 class="page-header__title">{data.name}</h1>
+      <p class="page-header__description">{data.description}</p>
+      <div class="project-meta">
+        <span class:list={['status', statusClass[data.status]]}>{data.status}</span>
+        {year && <span class="project-meta__item">始于 {year} 年</span>}
+        {
+          data.techStack.map((tech) => (
+            <span class="badge">{tech}</span>
+          ))
+        }
+      </div>
+      {
+        data.githubUrl && (
+          <a class="btn btn--secondary project-meta__link" href={data.githubUrl} target="_blank" rel="noopener noreferrer">
+            <Icon name="github" size={16} />
+            在 GitHub 查看
+            <Icon name="external" size={14} />
+          </a>
+        )
+      }
+    </header>
+
+    <article class="prose section--tight" data-pagefind-body>
+      <Content />
+    </article>
+  </div>
+</BaseLayout>

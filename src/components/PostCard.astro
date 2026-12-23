@@ -1,0 +1,60 @@
+---
+import type { BlogEntry } from '../utils/content';
+import { readingTimeOf } from '../utils/content';
+import { toSlug } from '../utils/slug';
+import FormattedDate from './FormattedDate.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  post: BlogEntry;
+  /** 是否显示标签 */
+  showTags?: boolean;
+  /** 是否显示摘要 */
+  showExcerpt?: boolean;
+  class?: string;
+}
+
+const { post, showTags = true, showExcerpt = true, class: className } = Astro.props;
+const { data } = post;
+const base = import.meta.env.BASE_URL;
+const href = `${base}blog/${post.id}/`;
+const minutes = readingTimeOf(post);
+---
+
+<article class:list={['post-card', className]}>
+  <div class="post-card__meta">
+    <a class="badge badge--accent" href={`${base}categories/${toSlug(data.category)}/`}>
+      {data.category}
+    </a>
+    <span class="post-card__meta-sep" aria-hidden="true">·</span>
+    <span class="post-card__meta-item">
+      <Icon name="calendar" size={14} />
+      <FormattedDate date={data.pubDate} />
+    </span>
+    <span class="post-card__meta-sep" aria-hidden="true">·</span>
+    <span class="post-card__meta-item">
+      <Icon name="clock" size={14} />
+      {minutes} 分钟阅读
+    </span>
+  </div>
+
+  <h3 class="post-card__title">
+    <a class="post-card__link" href={href}>
+      {data.title}
+    </a>
+  </h3>
+
+  {showExcerpt && <p class="post-card__excerpt">{data.description}</p>}
+
+  {
+    showTags && data.tags.length > 0 && (
+      <div class="post-card__tags">
+        {data.tags.map((tag) => (
+          <a class="badge" href={`${base}tags/${toSlug(tag)}/`}>
+            {tag}
+          </a>
+        ))}
+      </div>
+    )
+  }
+</article>

@@ -1,0 +1,155 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Giscus from '../../components/Giscus.astro';
+import Icon from '../../components/Icon.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import PostCard from '../../components/PostCard.astro';
+import TableOfContents from '../../components/TableOfContents.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../config/site';
+import {
+  adjacentPosts,
+  getPublishedPosts,
+  readingTimeOf,
+  relatedPosts,
+  type BlogEntry,
+} from '../../utils/content';
+import { toSlug } from '../../utils/slug';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: BlogEntry;
+}
+
+const { post } = Astro.props;
+const { data } = post;
+const { Content, headings } = await render(post);
+
+const allPosts = await getPublishedPosts();
+const { prev, next } = adjacentPosts(allPosts, post);
+const related = relatedPosts(allPosts, post, 3);
+const minutes = readingTimeOf(post);
+const base = import.meta.env.BASE_URL;
+const postUrl = new URL(`${base}blog/${post.id}/`, SITE.url);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: data.title,
+  description: data.description,
+  datePublished: data.pubDate.toISOString(),
+  dateModified: (data.updatedDate ?? data.pubDate).toISOString(),
+  author: { '@type': 'Person', name: SITE.author.name },
+  keywords: data.tags.join(','),
+  mainEntityOfPage: postUrl.toString(),
+};
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  image={data.image?.src ?? undefined}
+  type="article"
+  publishedTime={data.pubDate}
+  modifiedTime={data.updatedDate}
+  tags={data.tags}
+  jsonLd={jsonLd}
+>
+  <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
+
+  <div class="container">
+    <div class="post-layout">
+      <div data-pagefind-body>
+        <header class="post-header">
+          <div class="post-header__meta">
+            <a class="badge badge--accent" href={`${base}categories/${toSlug(data.category)}/`} data-pagefind-meta="category">
+              {data.category}
+            </a>
+            <span class="post-header__meta-item">
+              <Icon name="calendar" size={15} />
+              <FormattedDate date={data.pubDate} />
+            </span>
+            <span class="post-header__meta-item">
+              <Icon name="clock" size={15} />
+              {minutes} 分钟阅读
+            </span>
+            {
+              data.updatedDate && (
+                <span class="post-header__meta-item">
+                  <Icon name="external" size={14} />
+                  更新于 <FormattedDate date={data.updatedDate} />
+                </span>
+              )
+            }
+          </div>
+          <h1 class="post-header__title" data-pagefind-meta="title">{data.title}</h1>
+          <p class="post-header__description">{data.description}</p>
+          {data.image && <Image class="post-header__cover" src={data.image} alt="" widths={[480, 960]} sizes="(max-width: 1100px) 100vw, 760px" />}
+        </header>
+
+        <TableOfContents headings={headings} variant="inline" />
+
+        <article class="prose prose--post" data-post-body>
+          <Content />
+        </article>
+
+        <div class="post-tags" data-pagefind-ignore>
+          <Icon name="tag" size={14} />
+          <span>标签：</span>
+          {data.tags.length > 0 ? data.tags.map((tag) => (
+            <a class="badge" href={`${base}tags/${toSlug(tag)}/`}>{tag}</a>
+          )) : <span class="post-tags__empty">暂无标签</span>}
+        </div>
+
+        <nav class="post-section" aria-label="上下篇" data-pagefind-ignore>
+          <div class="post-nav">
+            {prev ? (
+              <a class="post-nav__link" href={`${base}blog/${prev.id}/`} rel="prev">
+                <span class="post-nav__label"><Icon name="arrow-left" size={13} /> 上一篇</span>
+                <span class="post-nav__title">{prev.data.title}</span>
+              </a>
+            ) : (
+              <span class="post-nav__link post-nav__placeholder" aria-hidden="true"></span>
+            )}
+            {next ? (
+              <a class="post-nav__link post-nav__link--next" href={`${base}blog/${next.id}/`} rel="next">
+                <span class="post-nav__label">下一篇 <Icon name="arrow-right" size={13} /></span>
+                <span class="post-nav__title">{next.data.title}</span>
+              </a>
+            ) : (
+              <span class="post-nav__link post-nav__placeholder" aria-hidden="true"></span>
+            )}
+          </div>
+        </nav>
+
+        {
+          related.length > 0 && (
+            <section class="post-section" aria-labelledby="related-title" data-pagefind-ignore>
+              <h2 class="post-section__title" id="related-title">相关文章</h2>
+              <div class="post-grid post-grid--list">
+                {related.map((item) => (
+                  <PostCard post={item} showTags={false} />
+                ))}
+              </div>
+            </section>
+          )
+        }
+
+        <Giscus />
+      </div>
+
+      <TableOfContents headings={headings} variant="aside" />
+    </div>
+  </div>
+
+  <button class="back-to-top" type="button" data-back-to-top aria-label="返回顶部">
+    <Icon name="arrow-up" size={18} />
+  </button>
+
+  <script src="../../scripts/post-enhancements.ts"></script>
+</BaseLayout>

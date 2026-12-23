@@ -1,0 +1,250 @@
+---
+import Icon from './Icon.astro';
+---
+
+<button type="button" class="search-trigger" data-search-open aria-label="搜索文章" title="搜索文章（Ctrl / ⌘ + K）">
+  <Icon name="search" />
+  <span class="search-trigger__label">搜索</span>
+  <kbd>Ctrl K</kbd>
+</button>
+
+<dialog class="search-dialog" id="search-dialog" aria-label="站内搜索">
+  <div class="search-dialog__box">
+    <Icon name="search" />
+    <input
+      class="search-dialog__input"
+      id="search-input"
+      type="search"
+      placeholder="搜索文章标题或正文…"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      aria-controls="search-results"
+      aria-autocomplete="list"
+    />
+    <kbd class="search-dialog__kbd">Esc</kbd>
+  </div>
+  <p class="search-dialog__status" id="search-status" aria-live="polite"></p>
+  <ul class="search-dialog__results" id="search-results" role="listbox" aria-label="搜索结果"></ul>
+  <div class="search-dialog__footer" aria-hidden="true">
+    <span><kbd class="search-dialog__kbd">↑</kbd><kbd class="search-dialog__kbd">↓</kbd> 选择</span>
+    <span><kbd class="search-dialog__kbd">Enter</kbd> 打开</span>
+    <span><kbd class="search-dialog__kbd">Esc</kbd> 关闭</span>
+  </div>
+</dialog>
+
+<script>
+  /**
+   * 全文搜索：基于构建期生成的 Pagefind 静态索引。
+   * 索引脚本只在用户首次打开搜索时才加载，平时不产生任何额外请求。
+   */
+  interface PagefindResultData {
+    url: string;
+    excerpt: string;
+    meta: { title?: string; category?: string };
+  }
+
+  interface Pagefind {
+    init(): Promise<void>;
+    search(query: string): Promise<{ results: Array<{ id: string; data(): Promise<PagefindResultData> }> }>;
+  }
+
+  const MAX_RESULTS = 8;
+  const BASE = import.meta.env.BASE_URL;
+
+  // 搜索相关元素由本组件自己渲染，查询结果必定存在；使用非空类型避免在闭包中重复判空
+  const getElement = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+  const dialog = getElement<HTMLDialogElement>('search-dialog');
+  const trigger = document.querySelector<HTMLButtonElement>('[data-search-open]');
+  const input = getElement<HTMLInputElement>('search-input');
+  const status = getElement('search-status');
+  const list = getElement('search-results');
+
+  if (trigger) {
+    let activeIndex = -1;
+    let pagefindPromise: Promise<Pagefind> | null = null;
+    let debounceTimer: ReturnType<typeof setTimeout>;
+
+    /** 站点部署在子路径（如 GitHub Pages 的 /repo/）时，需要为结果地址补上前缀 */
+    function resolveUrl(url: string): string {
+      return new URL(`${BASE}${url.replace(/^\/+/, '')}`, location.origin).toString();
+    }
+
+    /**
+     * Pagefind 是 ES 模块（内部依赖 import.meta.url 推断索引位置），
+     * 必须用动态 import() 加载，不能用普通的 <script src> 标签。
+     */
+    function loadPagefind(): Promise<Pagefind> {
+      if (!pagefindPromise) {
+        pagefindPromise = import(/* @vite-ignore */ `${BASE}pagefind/pagefind.js`).then(async (module) => {
+          const pagefind = (module.default ?? module) as Pagefind;
+          await pagefind.init();
+          return pagefind;
+        });
+      }
+      return pagefindPromise;
+    }
+
+    function open() {
+      if (!dialog.open) dialog.showModal();
+      reset();
+      const query = input.value.trim();
+      if (query) runSearch(query);
+      else if (!pagefindPromise) {
+        // 打开时预加载索引，输入时即可立即搜索
+        loadPagefind().catch(() => undefined);
+      }
+      input.focus();
+    }
+
+    function close() {
+      dialog.close();
+    }
+
+    function reset() {
+      activeIndex = -1;
+      list.innerHTML = '';
+      status.textContent = '';
+    }
+
+    function setActive(index: number) {
+      const items = [...list.querySelectorAll<HTMLAnchorElement>('.search-result')];
+      if (items.length === 0) return;
+      activeIndex = (index + items.length) % items.length;
+      items.forEach((item, i) => item.classList.toggle('is-active', i === activeIndex));
+      items[activeIndex].scrollIntoView({ block: 'nearest' });
+    }
+
+    function renderEmpty(query: string) {
+      list.innerHTML = '';
+      status.replaceChildren();
+      const title = document.createElement('span');
+      title.className = 'empty-state__title';
+      title.textContent = `没有找到与“${query}”相关的文章`;
+      const hint = document.createElement('div');
+      hint.textContent = '试试更短的关键词，例如“索引”“并发”或“RAG”。';
+      status.className = 'search-dialog__status search-dialog__status--empty';
+      status.append(title, hint);
+    }
+
+    function renderResult(data: PagefindResultData) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.className = 'search-result';
+      link.href = resolveUrl(data.url);
+
+      const meta = document.createElement('div');
+      meta.className = 'search-result__meta';
+      if (data.meta.category) {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = data.meta.category;
+        meta.append(badge);
+      }
+
+      const title = document.createElement('div');
+      title.className = 'search-result__title';
+      title.textContent = data.meta.title ?? data.url;
+
+      const excerpt = document.createElement('div');
+      excerpt.className = 'search-result__excerpt';
+      // 摘要来自本站静态内容，由 Pagefind 生成并带 <mark> 高亮
+      excerpt.innerHTML = data.excerpt;
+
+      link.append(meta, title, excerpt);
+      item.append(link);
+      return item;
+    }
+
+    let searchToken = 0;
+
+    async function runSearch(rawQuery: string) {
+      const query = rawQuery.trim();
+      reset();
+      if (!query) return;
+
+      const token = ++searchToken;
+      status.textContent = '正在加载搜索索引…';
+      list.setAttribute('aria-busy', 'true');
+
+      let pagefind: Pagefind;
+      try {
+        pagefind = await loadPagefind();
+      } catch {
+        if (token !== searchToken) return;
+        status.textContent = '搜索索引加载失败，请刷新页面后重试。';
+        list.setAttribute('aria-busy', 'false');
+        return;
+      }
+
+      const search = await pagefind.search(query);
+      if (token !== searchToken) return; // 用户已输入新的关键词，丢弃过期结果
+
+      const results = search.results.slice(0, MAX_RESULTS);
+      if (results.length === 0) {
+        renderEmpty(query);
+      } else {
+        const fragment = document.createDocumentFragment();
+        for (const result of results) {
+          fragment.append(renderResult(await result.data()));
+        }
+        list.append(fragment);
+        status.textContent = `找到 ${search.results.length} 篇文章${search.results.length > results.length ? `，显示前 ${results.length} 篇` : ''}`;
+      }
+      list.setAttribute('aria-busy', 'false');
+    }
+
+    trigger.addEventListener('click', open);
+
+    dialog.addEventListener('close', () => {
+      input.value = '';
+      reset();
+    });
+
+    // 点击遮罩区域关闭
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) close();
+    });
+
+    input.addEventListener('input', () => {
+      // 在输入时立即记录关键词，避免防抖期间输入框被清空后丢失查询
+      const query = input.value;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => runSearch(query), 120);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActive(activeIndex + 1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActive(activeIndex - 1);
+      } else if (event.key === 'Enter') {
+        const items = list.querySelectorAll<HTMLAnchorElement>('.search-result');
+        if (items.length === 0) return;
+        event.preventDefault();
+        (items[Math.max(activeIndex, 0)]).click();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const target = event.target as HTMLElement;
+      const isTyping = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+
+      // Ctrl / Cmd + K 任何时候都可打开
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        open();
+        return;
+      }
+
+      // 在非输入状态按 "/" 打开搜索
+      if (event.key === '/' && !isTyping && !dialog.open) {
+        event.preventDefault();
+        open();
+      }
+    });
+  }
+</script>
