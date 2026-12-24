@@ -3,6 +3,9 @@ dist/
 # generated types and the Astro content layer cache
 .astro/
 
+# EdgeOne platform metadata (unrelated to GitHub Pages)
+.edgeone/
+
 # dependencies
 node_modules/
 

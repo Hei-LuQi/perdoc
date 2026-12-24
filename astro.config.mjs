@@ -10,6 +10,10 @@ export default defineConfig({
   site: SITE.url,
   base: '/perdoc/',
 
+  // GitHub Pages 项目站点部署在子路径 /perdoc/ 下，必须设置 base 路径，
+  // 否则构建产物中的资源引用会指向根路径，导致 404。
+  base: '/perdoc/',
+
   integrations: [
     // 支持 .mdx 文章（可在 Markdown 中直接使用 Astro 组件）
     mdx(),
