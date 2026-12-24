@@ -8,6 +8,7 @@ import { SITE } from './src/config/site';
 export default defineConfig({
   // 站点地址统一在 src/config/site.ts 中维护（Sitemap、RSS、Canonical 都依赖它）
   site: SITE.url,
+  base: '/perdoc/',
 
   integrations: [
     // 支持 .mdx 文章（可在 Markdown 中直接使用 Astro 组件）
