@@ -8,7 +8,6 @@ import { SITE } from './src/config/site';
 export default defineConfig({
   // 站点地址统一在 src/config/site.ts 中维护（Sitemap、RSS、Canonical 都依赖它）
   site: SITE.url,
-  base: '/perdoc/',
 
   // GitHub Pages 项目站点部署在子路径 /perdoc/ 下，必须设置 base 路径，
   // 否则构建产物中的资源引用会指向根路径，导致 404。
