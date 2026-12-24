@@ -138,7 +138,7 @@ export const CATEGORIES: CategoryConfig[] = [
 
 1. 推送代码到 GitHub 仓库。
 2. 在仓库 **Settings → Pages → Build and deployment** 中，将 Source 设为 **GitHub Actions**。
-3. 已提供 `.github/workflows/deploy.yml`，推送到 `main` 分支即自动构建并部署。
+3. 已提供 `.github/workflows/deploy.yml`，推送到 `master` 分支即自动构建并部署。
 
 **项目站点**（地址形如 `https://<用户名>.github.io/<仓库名>/`）需要额外设置子路径：
 

@@ -21,7 +21,7 @@ export const SITE = {
   description:
     '一个长期维护的个人技术知识沉淀平台，聚焦 Java 后端、Spring 生态、数据库、AI 工程与系统架构。',
   /** 部署后的正式地址（不要以 / 结尾）。本地预览不影响构建。 */
-  url: 'https://blog.example.com',
+  url: 'https://hei-luqi.github.io/perdoc',
   /** 站点语言 */
   locale: 'zh-CN',
   /** 页头 Logo：传 null 时显示 name 的文字标识 */
