@@ -321,6 +321,236 @@
   }
 }
 
+/* ---------- 代码块标题、行号与高亮行 ---------- */
+
+.code-block .astro-code .code-line {
+  display: block;
+  min-height: 1.7em;
+}
+
+.code-block__title {
+  padding: 7px var(--space-4) 7px var(--space-5);
+  border-bottom: 1px solid var(--code-border);
+  background: color-mix(in srgb, var(--bg-subtle) 75%, var(--code-bg));
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.code-block:has(.code-block__title) .code-block__lang {
+  display: none;
+}
+
+.code-block:has(.code-block__title) .code-block__copy {
+  top: 2px;
+}
+
+.code-block--line-numbers .astro-code code {
+  counter-reset: code-line;
+}
+
+.code-block--line-numbers .astro-code .code-line {
+  counter-increment: code-line;
+}
+
+.code-block--line-numbers .astro-code .code-line::before {
+  content: counter(code-line);
+  display: inline-block;
+  width: 2.2em;
+  margin-right: 1.4em;
+  text-align: right;
+  color: var(--text-tertiary);
+  opacity: 0.5;
+  user-select: none;
+  pointer-events: none;
+}
+
+.code-block .astro-code .code-line.highlighted {
+  margin-inline: calc(var(--space-5) * -1);
+  padding-inline: var(--space-5);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* ---------- Mermaid 图表 ---------- */
+
+pre.mermaid-source {
+  margin-block: var(--space-5);
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  overflow-x: auto;
+  font-size: 13px;
+}
+
+.mermaid-figure {
+  position: relative;
+  margin-block: var(--space-5);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-align: center;
+}
+
+.mermaid-figure__canvas {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.mermaid-figure__canvas svg {
+  display: block;
+  max-width: 100% !important;
+  height: auto;
+  margin-inline: auto;
+}
+
+.mermaid-figure__zoom {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--text-tertiary);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.mermaid-figure__zoom:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.mermaid-figure__error {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+/* ---------- 图片 / 图表放大查看 ---------- */
+
+.image-lightbox,
+.mermaid-dialog {
+  width: min(94vw, 1200px);
+  max-width: none;
+  max-height: 92vh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.image-lightbox::backdrop,
+.mermaid-dialog::backdrop {
+  background: rgb(0 0 0 / 0.72);
+}
+
+.image-lightbox img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(92vh - 48px);
+  margin: auto;
+  object-fit: contain;
+}
+
+.image-lightbox__close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-3);
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mermaid-dialog__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.mermaid-dialog__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mermaid-dialog__tools button {
+  min-width: 30px;
+  height: 28px;
+  padding-inline: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mermaid-dialog__tools button:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.mermaid-dialog__canvas {
+  max-height: calc(92vh - 52px);
+  overflow: auto;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.mermaid-dialog__canvas svg {
+  display: inline-block;
+  max-width: none;
+  transform-origin: center top;
+  transition: transform 0.15s var(--ease);
+}
+
+@media (max-width: 640px) {
+  .code-block pre {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .code-block__title {
+    padding-inline: var(--space-4);
+  }
+
+  .code-block .astro-code .code-line.highlighted {
+    margin-inline: calc(var(--space-4) * -1);
+    padding-inline: var(--space-4);
+  }
+
+  .code-block--line-numbers .astro-code .code-line::before {
+    width: 1.6em;
+    margin-right: 1em;
+  }
+
+  .mermaid-figure {
+    padding: var(--space-6) var(--space-2) var(--space-2);
+  }
+}
+
 /* ---------- 返回顶部 ---------- */
 
 .back-to-top {

@@ -11,15 +11,23 @@
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "images": "node scripts/generate-images.mjs",
+    "post:new": "node scripts/post-new.mjs",
     "test:smoke": "node scripts/smoke-test.mjs",
     "astro": "astro"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
     "@astrojs/mdx": "^8.2.1",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.8",
+    "@shikijs/transformers": "^4.8.2",
     "astro": "^7.5.3",
-    "pagefind": "^1.6.0"
+    "katex": "^0.19.1",
+    "mermaid": "^13.0.0",
+    "pagefind": "^1.6.0",
+    "rehype-katex": "^7.0.1",
+    "remark-directive": "^4.0.0",
+    "remark-math": "^6.0.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

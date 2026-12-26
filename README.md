@@ -177,9 +177,9 @@ export const CATEGORIES: CategoryConfig[] = [
 
 ```bash
 npm run build
-npm run preview        # 默认 http://localhost:4321
+npm run preview        # 默认 http://localhost:4321/perdoc/
 # 另开一个终端：
-npm run test:smoke     # 或 node scripts/smoke-test.mjs http://localhost:4321
+npm run test:smoke -- http://localhost:4321/perdoc
 ```
 
 ### SEO 验收明细
@@ -200,3 +200,129 @@ npm run test:smoke     # 或 node scripts/smoke-test.mjs http://localhost:4321
 
 **为什么强调词会显示为强调色？**
 首页大标题的强调词由 `src/config/site.ts` 的 `hero.highlight` 指定，可通过修改配置调整。
+
+---
+
+## 文章创作工具
+
+### 快速创建文章
+
+```bash
+npm run post:new
+```
+
+按终端提示依次选择文章类型、填写标题、分类、标签、简介、是否置顶、是否草稿，并确认英文 URL Slug。脚本会自动：
+
+- 按 `src/content.config.ts` 的 Schema 生成合规 Frontmatter（分类取自 `src/config/taxonomy.ts`）
+- 在 `src/content/blog/` 下生成 `YYYY-MM-DD-<slug>.md`，文件名冲突时自动追加 `-2`、`-3`
+- 套用对应类型的模板（见 `templates/`）
+- 创建配套资源目录 `public/images/articles/<slug>/`（含 `.gitkeep`）
+- 输出文章与资源目录的完整路径
+
+| 编号 | 文章类型 | 模板文件 |
+| --- | --- | --- |
+| 1 | 技术原理 | `templates/article-principle.md` |
+| 2 | 源码分析 | `templates/article-source-code.md` |
+| 3 | 实战教程 | `templates/article-tutorial.md` |
+| 4 | 问题排查 | `templates/article-troubleshooting.md` |
+| 5 | 架构设计 | `templates/article-architecture.md` |
+| 6 | 技术方案 | `templates/article-solution.md` |
+| 7 | 学习笔记 | `templates/article-notes.md` |
+| 8 | AI 技术 | `templates/article-ai.md` |
+
+模板仅提供章节骨架，不含占位文字。文章详情页已有一个 `<h1>` 显示标题，因此模板从 `## 一、...` 开始，避免重复的一级标题。
+
+### 文章资源目录约定
+
+每篇文章的图片放在 `public/images/articles/<文章-slug>/`，使用有意义的英文文件名（如 `architecture.png`、`rag-flow.svg`），不要使用 `image1.png` 这类名称。Markdown 中直接写站内绝对路径即可：
+
+```markdown
+![RAG 系统整体架构](/images/articles/spring-ai-rag/architecture.png)
+
+<caption>图 1：RAG 系统整体架构</caption>
+```
+
+构建期会自动为绝对路径图片补上 `base` 前缀（`/perdoc/`），无需手动修改；图片支持点击放大。不要把图片转成 Base64 塞进 Markdown。
+
+### 草稿
+
+`draft: true` 的文章仅在 `npm run dev` 中可见，不会进入 `npm run build` 产物、Sitemap、RSS 或搜索索引。
+
+### Markdown 增强语法
+
+**提示框**（支持 `info` / `tip` / `warning` / `danger` / `success`，标题可省略）：
+
+```markdown
+:::tip 技术提示
+这里放置一些技术技巧，支持 **加粗**、代码与列表。
+:::
+
+:::warning
+不写标题时使用类型默认标题。
+:::
+```
+
+**代码块**（行号默认显示，支持指定高亮行、标题与关闭行号）：
+
+````markdown
+```java {2,4-6} title="HelloWorld.java"
+public class HelloWorld {
+    public static void main(String[] args) {
+        int count = 0;
+        System.out.println(count);
+    }
+}
+```
+
+```bash title="终端" no-linenos
+npm run build
+```
+````
+
+**Mermaid 图表**（支持流程图、时序图、类图、状态图、ER 图、甘特图；按需加载，自动适配明暗主题，支持放大与缩放）：
+
+````markdown
+```mermaid
+sequenceDiagram
+    participant A as Client
+    participant B as Controller
+    A->>B: HTTP Request
+    B-->>A: HTTP Response
+```
+````
+
+**数学公式**（KaTeX，服务端渲染）：
+
+```markdown
+行内公式：$E = mc^2$
+
+$$
+T(n) = O(n \log n)
+$$
+```
+
+**多图排列**（`:::gallery` 容器内每张图均可配 `<caption>`）：
+
+```markdown
+:::gallery
+![架构图](/images/articles/foo/architecture.png)
+
+<caption>图 1：整体架构</caption>
+
+![流程图](/images/articles/foo/flow.png)
+
+<caption>图 2：执行流程</caption>
+:::
+```
+
+**其他**：表格支持隔行底色、横向滚动与长内容换行；引用块支持嵌套；任务清单、删除线 `~~文本~~`、键盘按键 `<kbd>Ctrl</kbd>`、标题锚点与阅读进度均已启用。
+
+### 日常写作流程
+
+```bash
+npm run post:new       # 创建文章与资源目录
+# 用 VS Code / Typora 编写正文
+npm run dev            # 预览真实页面效果
+git add . && git commit -m "post: 新文章"
+git push               # 推送后由 GitHub Actions 自动部署
+```

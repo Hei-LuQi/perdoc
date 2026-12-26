@@ -171,6 +171,196 @@
   color: var(--text-secondary);
 }
 
+/* ---------- 图片与图注 ---------- */
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  transition: box-shadow 0.18s var(--ease);
+}
+
+.prose img.is-zoomable {
+  cursor: zoom-in;
+}
+
+.prose img.is-zoomable:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.prose .article-figure {
+  margin-block: var(--space-5);
+  text-align: center;
+}
+
+.prose .article-figure img {
+  margin-inline: auto;
+}
+
+.prose .article-figure figcaption {
+  margin-top: var(--space-2);
+  color: var(--text-tertiary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* 多图排列：:::gallery 容器 */
+.prose .image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+  margin-block: var(--space-5);
+  align-items: start;
+}
+
+.prose .image-grid .article-figure,
+.prose .image-grid p {
+  margin: 0;
+}
+
+.prose .image-grid img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+/* ---------- 提示框（:::tip / :::warning 等） ---------- */
+
+.prose .callout {
+  --callout-accent: var(--accent);
+  padding: var(--space-4) var(--space-5);
+  margin-block: var(--space-5);
+  border: 1px solid color-mix(in srgb, var(--callout-accent) 32%, var(--border));
+  border-left: 3px solid var(--callout-accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--callout-accent) 8%, var(--bg));
+}
+
+.prose .callout--info {
+  --callout-accent: var(--accent);
+}
+
+.prose .callout--tip,
+.prose .callout--success {
+  --callout-accent: var(--success);
+}
+
+.prose .callout--warning {
+  --callout-accent: var(--warning);
+}
+
+.prose .callout--danger {
+  --callout-accent: var(--danger);
+}
+
+.prose .callout__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--callout-accent);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.prose .callout__title::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+  flex: none;
+}
+
+.prose .callout > :last-child {
+  margin-bottom: 0;
+}
+
+.prose .callout > * + * {
+  margin-top: var(--space-3);
+}
+
+.prose .callout .callout {
+  margin-block: var(--space-3) 0;
+}
+
+/* ---------- 表格增强 ---------- */
+
+.prose tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--bg-subtle) 70%, transparent);
+}
+
+.prose tbody tr:hover {
+  background: var(--accent-soft);
+}
+
+.prose td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* ---------- 引用块嵌套 ---------- */
+
+.prose blockquote blockquote {
+  margin-top: var(--space-3);
+  border-left-color: var(--text-tertiary);
+  background: color-mix(in srgb, var(--bg-subtle) 80%, transparent);
+}
+
+/* ---------- 任务清单、删除线、键盘按键 ---------- */
+
+.prose ul.contains-task-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.prose .task-list-item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.prose .task-list-item input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.prose del {
+  color: var(--text-tertiary);
+  text-decoration-thickness: 1px;
+}
+
+.prose kbd {
+  display: inline-block;
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  line-height: 1.4;
+  vertical-align: 1px;
+}
+
+/* ---------- 数学公式（KaTeX） ---------- */
+
+.prose .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: var(--space-1);
+  scrollbar-width: thin;
+}
+
+.prose .katex {
+  font-size: 1.04em;
+}
+
 @media (max-width: 640px) {
   .prose {
     font-size: 15.5px;
@@ -187,5 +377,13 @@
   .prose th,
   .prose td {
     padding: var(--space-2) var(--space-3);
+  }
+
+  .prose .callout {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .prose .katex-display > .katex {
+    font-size: 0.95em;
   }
 }

@@ -1,10 +1,11 @@
 /**
  * 文章页的交互增强（纯原生脚本，无第三方依赖）：
  * 1. 阅读进度条
- * 2. 代码块：包裹容器、语言标签、复制按钮
- * 3. 标题锚点链接
- * 4. 目录高亮当前章节
- * 5. 返回顶部
+ * 2. 代码块：包裹容器、语言标签、标题、行号开关、复制按钮
+ * 3. 图片点击放大（lightbox）
+ * 4. 标题锚点链接
+ * 5. 目录高亮当前章节
+ * 6. 返回顶部
  *
  * 以上均为渐进增强：脚本未执行时，正文与代码仍可正常阅读。
  */
@@ -47,10 +48,26 @@ if (article) {
     const code = pre.querySelector('code');
     if (!code) continue;
 
+    // Mermaid 代码块交给 mermaid-enhancements.ts 渲染，保留原始源码不包裹
+    if (code.classList.contains('language-mermaid') || pre.dataset.language === 'mermaid') {
+      pre.classList.add('mermaid-source');
+      continue;
+    }
+
     const wrapper = document.createElement('div');
     wrapper.className = 'code-block';
     pre.replaceWith(wrapper);
     wrapper.append(pre);
+
+    if (pre.dataset.lineNumbers !== 'false') wrapper.classList.add('code-block--line-numbers');
+
+    const title = pre.dataset.title;
+    if (title) {
+      const bar = document.createElement('div');
+      bar.className = 'code-block__title';
+      bar.textContent = title;
+      wrapper.append(bar);
+    }
 
     const language = pre.getAttribute('data-language');
     if (language && language !== 'plaintext' && language !== 'txt') {
@@ -69,7 +86,9 @@ if (article) {
     wrapper.append(button);
 
     button.addEventListener('click', async () => {
-      const text = code.innerText;
+      // 优先复制 code.innerText（不含 CSS 生成的行号），回退到按 .line 拼接
+      const lines = [...code.querySelectorAll<HTMLElement>('.line')];
+      const text = lines.length > 0 ? lines.map((l) => l.innerText).join('\n') : code.innerText;
       try {
         await navigator.clipboard.writeText(text);
       } catch {
@@ -92,7 +111,33 @@ if (article) {
   }
 }
 
-/* ---------- 3 & 4. 标题锚点与目录高亮 ---------- */
+/* ---------- 3. 图片点击放大 ---------- */
+if (article) {
+  let lightbox = document.querySelector<HTMLDialogElement>('.image-lightbox');
+  if (!lightbox) {
+    lightbox = document.createElement('dialog');
+    lightbox.className = 'image-lightbox';
+    lightbox.innerHTML =
+      '<button type="button" class="image-lightbox__close" aria-label="关闭大图">&times;</button><img alt="" />';
+    document.body.append(lightbox);
+    lightbox.addEventListener('click', (event) => {
+      if (event.target === lightbox || (event.target as HTMLElement).classList.contains('image-lightbox__close')) {
+        lightbox?.close();
+      }
+    });
+  }
+  const img = lightbox.querySelector('img')!;
+  for (const image of article.querySelectorAll<HTMLImageElement>('.prose img')) {
+    image.classList.add('is-zoomable');
+    image.addEventListener('click', () => {
+      img.src = image.currentSrc || image.src;
+      img.alt = image.alt;
+      lightbox?.showModal();
+    });
+  }
+}
+
+/* ---------- 4 & 5. 标题锚点与目录高亮 ---------- */
 if (article) {
   const headings = [...article.querySelectorAll<HTMLElement>('h2[id], h3[id], h4[id]')];
 
